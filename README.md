@@ -46,3 +46,13 @@ npm run lint
 # Build production bundle
 npm run build
 ```
+
+## Deploying to Vercel
+
+This project includes `vercel.json` and Vercel Serverless Functions under `api/` (`api/book-viewing.ts` and `api/health.ts`) so both the Vite frontend and SMTP email booking endpoint deploy together on Vercel.
+
+1. Save or push this repository to GitHub (via AI Studio's GitHub button or locally).
+2. In **Vercel → Add New Project**, import the GitHub repository (Framework Preset: **Vite**, Build Command: `npm run build`, Output Directory: `dist`).
+3. Under **Project Settings → Environment Variables**, add `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, and `SMTP_TO`.
+4. Click **Deploy**.
+
