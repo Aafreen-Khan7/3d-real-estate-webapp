@@ -5,9 +5,10 @@ interface FooterProps {
 }
 
 const FOOTER_LINKS = [
-  { label: 'Discover', target: 'discover' },
-  { label: 'Properties', target: 'properties' },
-  { label: '3D Experience', target: 'viewer-3d' },
+  { label: '3D Towers', target: 'discover' },
+  { label: 'Floor Plans', target: 'floor-explorer' },
+  { label: '360° Tour', target: 'room-tour' },
+  { label: 'Residences', target: 'properties' },
   { label: 'About', target: 'about' },
   { label: 'Contact', target: 'contact' },
 ];

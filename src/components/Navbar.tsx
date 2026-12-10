@@ -7,9 +7,9 @@ interface NavbarProps {
 }
 
 const NAV_LINKS = [
-  { label: 'Discover', target: 'discover' },
-  { label: 'Properties', target: 'properties' },
-  { label: '3D Experience', target: 'viewer-3d' },
+  { label: '3D Towers', target: 'discover' },
+  { label: 'Floor Plans', target: 'floor-explorer' },
+  { label: '360° Tour', target: 'room-tour' },
   { label: 'About', target: 'about' },
   { label: 'Contact', target: 'contact' },
 ];
@@ -81,10 +81,10 @@ export default function Navbar({ onNavigateSection }: NavbarProps) {
         <div className="flex items-center gap-3 shrink-0">
           <button
             type="button"
-            onClick={() => handleNavClick('properties')}
+            onClick={() => handleNavClick('contact')}
             className="hidden sm:inline-flex min-h-[40px] items-center justify-center border border-[#1C1B19] bg-transparent px-5 py-2 text-[11px] font-medium tracking-[0.14em] text-[#1C1B19] uppercase transition-colors duration-200 hover:bg-[#1C1B19] hover:text-[#F5F2EB] whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#947449]"
           >
-            Explore Properties
+            Book a Viewing
           </button>
 
           <button
@@ -127,10 +127,10 @@ export default function Navbar({ onNavigateSection }: NavbarProps) {
               ))}
               <button
                 type="button"
-                onClick={() => handleNavClick('properties')}
+                onClick={() => handleNavClick('contact')}
                 className="mt-5 flex min-h-[46px] w-full items-center justify-center border border-[#1C1B19] bg-[#1C1B19] px-5 py-3 text-xs font-medium tracking-[0.14em] text-[#F5F2EB] uppercase transition-colors hover:bg-[#947449] hover:border-[#947449] cursor-pointer"
               >
-                Explore Properties
+                Book a Viewing
               </button>
             </nav>
           </motion.div>

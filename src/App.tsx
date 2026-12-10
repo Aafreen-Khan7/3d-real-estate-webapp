@@ -1,7 +1,9 @@
 import { useMemo, useState } from 'react';
 import { motion } from 'motion/react';
 import About from './components/About';
+import ApartmentPlanModal from './components/ApartmentPlanModal';
 import EnquiryForm from './components/EnquiryForm';
+import FloorExplorer from './components/FloorExplorer';
 import Footer from './components/Footer';
 import Hero3D from './components/Hero3D';
 import Navbar from './components/Navbar';
@@ -12,13 +14,20 @@ import PropertyFilters, {
 } from './components/PropertyFilters';
 import PropertyGrid from './components/PropertyGrid';
 import PropertyViewer3D from './components/PropertyViewer3D';
+import RoomTour360 from './components/RoomTour360';
 import {
   PROPERTIES,
   type Property,
   type VillaArchitecturePreset,
 } from './data/properties';
+import type { TowerApartment } from './data/towerData';
 
 export default function App() {
+  // Tower Floor Picker & Apartment Plan Modal state
+  const [selectedFloorLevel, setSelectedFloorLevel] = useState<number>(10);
+  const [activeApartmentPlan, setActiveApartmentPlan] =
+    useState<TowerApartment | null>(null);
+
   // Discovery filter states
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedLocation, setSelectedLocation] = useState('all');
@@ -26,10 +35,10 @@ export default function App() {
   const [priceRange, setPriceRange] = useState<PriceRangeKey>('all');
   const [sortBy, setSortBy] = useState<SortOptionKey>('featured');
 
-  // Selected property modal, 3D viewer preset, and enquiry prefill state
+  // Selected estate modal, 3D viewer preset, and enquiry prefill state
   const [activeProperty, setActiveProperty] = useState<Property | null>(null);
   const [viewerPreset, setViewerPreset] = useState<VillaArchitecturePreset>('solstice');
-  const [enquiryPropertyId, setEnquiryPropertyId] = useState<string>(PROPERTIES[0].id);
+  const [enquiryResidenceId, setEnquiryResidenceId] = useState<string>('tower-10A');
 
   const locations = useMemo(
     () => Array.from(new Set(PROPERTIES.map((p) => p.location))),
@@ -113,8 +122,19 @@ export default function App() {
     }
   };
 
+  const handleViewFloorPlan = (level: number) => {
+    setSelectedFloorLevel(level);
+    scrollToSection('floor-explorer');
+  };
+
+  const handleBookApartment = (apartment: TowerApartment) => {
+    setEnquiryResidenceId(`tower-${apartment.id}`);
+    setActiveApartmentPlan(null);
+    setTimeout(() => scrollToSection('contact'), 80);
+  };
+
   const handleEnquireFromModal = (property: Property) => {
-    setEnquiryPropertyId(property.id);
+    setEnquiryResidenceId(property.id);
     setActiveProperty(null);
     setTimeout(() => scrollToSection('contact'), 80);
   };
@@ -130,14 +150,26 @@ export default function App() {
       <Navbar onNavigateSection={scrollToSection} />
 
       <main>
-        {/* 1. Full-Viewport Editorial Hero with Live Three.js Architectural Scene */}
+        {/* 1. Dual-Tower 3D Hero + Interactive Side Floor Picker */}
         <Hero3D
-          onExploreProperties={() => scrollToSection('properties')}
-          onExperience3D={() => scrollToSection('viewer-3d')}
-          onSelectFeaturedProperty={setActiveProperty}
+          selectedLevel={selectedFloorLevel}
+          onSelectLevel={setSelectedFloorLevel}
+          onViewFloorPlan={handleViewFloorPlan}
+          onBookViewing={() => scrollToSection('contact')}
         />
 
-        {/* 2. Asymmetric Architectural Portfolio & Discovery Filters */}
+        {/* 2. Interactive Floor Plate View & Apartment Specification Inspector */}
+        <FloorExplorer
+          selectedLevel={selectedFloorLevel}
+          onSelectLevel={setSelectedFloorLevel}
+          onOpenApartmentPlan={setActiveApartmentPlan}
+          onBookApartment={handleBookApartment}
+        />
+
+        {/* 3. Interactive Three.js 360° Interior Room Tour */}
+        <RoomTour360 />
+
+        {/* 4. Asymmetric Architectural Estate Portfolio & Discovery Filters */}
         <section
           id="properties"
           aria-labelledby="properties-heading"
@@ -153,7 +185,7 @@ export default function App() {
             >
               <div className="lg:col-span-7">
                 <p className="text-[11px] font-medium tracking-[0.16em] text-[#755934] uppercase">
-                  Curated Portfolio · Demonstration Listings
+                  Curated Portfolio · Signature Estates
                 </p>
                 <h2
                   id="properties-heading"
@@ -166,8 +198,8 @@ export default function App() {
                 </h2>
               </div>
               <p className="text-sm leading-[1.75] text-[#5A5750] lg:col-span-5">
-                Each property below is a curated architectural demonstration listing featuring
-                live search, multi-criteria filtering, and complete spatial dossiers.
+                Explore companion architectural estates with live search, multi-criteria
+                filtering, and interactive spatial dossiers.
               </p>
             </motion.div>
 
@@ -199,23 +231,34 @@ export default function App() {
           </div>
         </section>
 
-        {/* 3. Dedicated Interactive 3D Architectural Viewer */}
+        {/* 5. Dedicated Interactive 3D Villa Cutaway Studio */}
         <PropertyViewer3D
           selectedPreset={viewerPreset}
           onSelectPreset={setViewerPreset}
           onOpenPropertyDetails={setActiveProperty}
         />
 
-        {/* 4. Editorial Philosophy & Architectural Provenance */}
+        {/* 6. Editorial Philosophy & Architectural Provenance */}
         <About />
 
-        {/* 5. Private Viewing & Demonstration Enquiry */}
-        <EnquiryForm preselectedPropertyId={enquiryPropertyId} />
+        {/* 7. Private Viewing Booking Form (SMTP Backend) */}
+        <EnquiryForm preselectedResidenceId={enquiryResidenceId} />
       </main>
 
       <Footer onNavigateSection={scrollToSection} />
 
-      {/* 6. Property Dossier Modal */}
+      {/* Detailed Unit Floor Plan Modal */}
+      <ApartmentPlanModal
+        apartment={activeApartmentPlan}
+        onClose={() => setActiveApartmentPlan(null)}
+        onBookViewing={handleBookApartment}
+        onTakeRoomTour={() => {
+          setActiveApartmentPlan(null);
+          setTimeout(() => scrollToSection('room-tour'), 80);
+        }}
+      />
+
+      {/* Estate Dossier Modal */}
       <PropertyDetails
         property={activeProperty}
         onClose={() => setActiveProperty(null)}

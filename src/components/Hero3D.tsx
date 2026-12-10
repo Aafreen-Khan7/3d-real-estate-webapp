@@ -1,8 +1,7 @@
 import { useState } from 'react';
 import {
   ArrowDownRight,
-  Box,
-  Crosshair,
+  Calendar,
   Layers,
   MapPin,
   Moon,
@@ -10,29 +9,62 @@ import {
   Play,
   RotateCcw,
   Sun,
+  Sunset,
 } from 'lucide-react';
 import { motion } from 'motion/react';
-import VillaScene, { type LightingMood } from './VillaScene';
-import { PROPERTIES, formatArea, formatUsd, type Property } from '../data/properties';
+import TowerHeroScene from './TowerHeroScene';
+import type { LightingMood } from './VillaScene';
+import { TOWER_FLOORS, type TowerFloor } from '../data/towerData';
+import { PROPERTIES } from '../data/properties';
 
 interface Hero3DProps {
-  onExploreProperties: () => void;
-  onExperience3D: () => void;
-  onSelectFeaturedProperty: (property: Property) => void;
+  selectedLevel: number;
+  onSelectLevel: (level: number) => void;
+  onViewFloorPlan: (level: number) => void;
+  onBookViewing: () => void;
 }
 
+const DESCENDING_FLOORS: TowerFloor[] = [...TOWER_FLOORS].reverse();
+
+const LIGHTING_OPTIONS: Array<{
+  id: LightingMood;
+  label: string;
+  Icon: typeof Sun;
+}> = [
+  { id: 'daylight', label: 'Day', Icon: Sun },
+  { id: 'golden', label: 'Sunset', Icon: Sunset },
+  { id: 'twilight', label: 'Night', Icon: Moon },
+];
+
 export default function Hero3D({
-  onExploreProperties,
-  onExperience3D,
-  onSelectFeaturedProperty,
+  selectedLevel,
+  onSelectLevel,
+  onViewFloorPlan,
+  onBookViewing,
 }: Hero3DProps) {
-  const [heroResetSeq, setHeroResetSeq] = useState(0);
-  const [explodeAmount, setExplodeAmount] = useState(0);
+  const [hoveredLevel, setHoveredLevel] = useState<number | null>(null);
   const [lightingMood, setLightingMood] = useState<LightingMood>('twilight');
   const [autoRotate, setAutoRotate] = useState(true);
-  const [showHotspots, setShowHotspots] = useState(true);
+  const [resetSeq, setResetSeq] = useState(0);
+  const [focusFloorSeq, setFocusFloorSeq] = useState(0);
 
-  const flagship = PROPERTIES[0]; // Villa Solstice
+  const activeFloor =
+    TOWER_FLOORS.find((f) => f.level === selectedLevel) ||
+    TOWER_FLOORS.find((f) => f.level === 10) ||
+    TOWER_FLOORS[0];
+
+  const hoveredFloor =
+    hoveredLevel !== null
+      ? TOWER_FLOORS.find((f) => f.level === hoveredLevel) || null
+      : null;
+
+  const displayFloor = hoveredFloor || activeFloor;
+  const availableCount = displayFloor.apartments.filter((a) => a.available).length;
+
+  const handleFloorPick = (level: number) => {
+    onSelectLevel(level);
+    setFocusFloorSeq((n) => n + 1);
+  };
 
   return (
     <section
@@ -40,199 +72,195 @@ export default function Hero3D({
       aria-labelledby="hero-heading"
       className="relative overflow-hidden border-b border-[#1C1B19]/15 bg-[#F5F2EB]"
     >
-      {/* Full-Viewport Cinematic Stage */}
-      <div className="relative min-h-[700px] w-full lg:h-[calc(100vh-72px)] lg:min-h-[680px] lg:max-h-[920px]">
-        {/* Interactive Three.js Villa Diorama Canvas */}
-        <div className="relative h-[410px] w-full sm:h-[490px] lg:absolute lg:inset-0 lg:h-full">
-          <VillaScene
-            architecturePreset="solstice"
+      <div className="relative min-h-[720px] w-full lg:h-[calc(100vh-72px)] lg:min-h-[690px] lg:max-h-[940px]">
+        {/* Interactive Dual-Tower 3D Canvas */}
+        <div className="relative h-[430px] w-full sm:h-[500px] lg:absolute lg:inset-0 lg:h-full">
+          <TowerHeroScene
+            selectedLevel={selectedLevel}
+            hoveredLevel={hoveredLevel}
+            onSelectLevel={handleFloorPick}
+            onHoverLevel={setHoveredLevel}
             lightingMood={lightingMood}
-            cameraPreset="heroEditorial"
-            explodeAmount={explodeAmount}
             autoRotate={autoRotate}
             onAutoRotateChange={setAutoRotate}
-            showHotspots={showHotspots}
-            resetSeq={heroResetSeq}
-            fallbackImage={flagship.image}
-            fallbackAlt={flagship.imageAlt}
-            ariaLabel="Interactive 3D architectural model of Villa Solstice contemporary luxury residence"
+            resetSeq={resetSeq}
+            focusFloorSeq={focusFloorSeq}
+            fallbackImage={PROPERTIES[3].image}
+            fallbackAlt="Architectural twilight visualization of Aurelia Residences twin towers"
           />
 
           {/* Focused Left Editorial Legibility Scrim on Desktop (Zero backdrop-filter over WebGL) */}
           <div
             aria-hidden="true"
-            className="pointer-events-none hidden lg:block lg:absolute lg:inset-y-0 lg:left-0 lg:w-[46%] lg:bg-gradient-to-r lg:from-[#F5F2EB] lg:via-[#F5F2EB]/92 lg:to-transparent"
+            className="pointer-events-none hidden lg:block lg:absolute lg:inset-y-0 lg:left-0 lg:w-[44%] lg:bg-gradient-to-r lg:from-[#F5F2EB] lg:via-[#F5F2EB]/92 lg:to-transparent"
           />
         </div>
 
-        {/* Asymmetric Editorial Foreground Composition */}
-        <div className="pointer-events-none relative z-10 mx-auto flex h-full max-w-[1440px] flex-col justify-between px-6 py-9 sm:px-10 lg:px-14 lg:py-12">
-          <motion.div
-            initial={{ opacity: 0, y: 14 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.55, ease: [0.16, 1, 0.3, 1] }}
-            className="pointer-events-auto max-w-[515px] lg:my-auto"
-          >
-            {/* Small Location Indicator */}
-            <div className="inline-flex items-center gap-2 text-[11px] font-medium tracking-[0.16em] text-[#755934] uppercase">
-              <MapPin className="h-3.5 w-3.5 text-[#947449]" aria-hidden="true" />
-              <span>Montecito, California</span>
-              <span aria-hidden="true">·</span>
-              <span className="font-mono text-[10px] tracking-[0.08em] text-[#5A5750]">
-                34°26′N 119°38′W
-              </span>
-            </div>
-
-            {/* Oversized Editorial Headline */}
-            <h1
-              id="hero-heading"
-              className="mt-5 font-editorial text-[clamp(2.75rem,5vw,4.75rem)] leading-[0.98] font-normal tracking-[-0.02em] text-[#1C1B19] text-balance"
+        {/* Foreground Editorial Content + Side Floor Picker + Bottom Controls */}
+        <div className="pointer-events-none relative z-10 mx-auto flex h-full max-w-[1440px] flex-col justify-between px-6 py-8 sm:px-10 lg:px-14 lg:py-10">
+          <div className="flex flex-col justify-between gap-6 lg:my-auto lg:flex-row lg:items-center">
+            {/* Left Editorial Title Block */}
+            <motion.div
+              initial={{ opacity: 0, y: 14 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
+              className="pointer-events-auto max-w-[500px]"
             >
-              Find a place{' '}
-              <em className="font-editorial italic text-[#755934]">beyond ordinary.</em>
-            </h1>
-
-            <p className="mt-5 max-w-md text-[15px] leading-[1.75] text-[#5A5750] sm:text-base">
-              Exceptional architecture. Thoughtful living. Extraordinary spaces.
-            </p>
-
-            {/* Primary & Secondary Actions */}
-            <div className="mt-8 flex flex-wrap items-center gap-4">
-              <button
-                type="button"
-                onClick={onExploreProperties}
-                className="inline-flex min-h-[48px] items-center gap-3 bg-[#1C1B19] px-7 py-3 text-[11px] font-medium tracking-[0.14em] text-[#F5F2EB] uppercase transition-colors duration-200 hover:bg-[#947449] whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#947449]"
-              >
-                Explore Properties
-                <ArrowDownRight className="h-4 w-4" aria-hidden="true" />
-              </button>
-
-              <button
-                type="button"
-                onClick={onExperience3D}
-                className="inline-flex min-h-[48px] items-center gap-2.5 border border-[#1C1B19]/40 bg-[#F5F2EB]/95 px-6 py-3 text-[11px] font-medium tracking-[0.14em] text-[#1C1B19] uppercase transition-colors duration-200 hover:border-[#1C1B19] hover:bg-[#1C1B19] hover:text-[#F5F2EB] whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#947449]"
-              >
-                <Box className="h-4 w-4" aria-hidden="true" />
-                Experience in 3D
-              </button>
-            </div>
-
-            {/* Quiet Property Specifications Ledger */}
-            <div className="mt-9 border-t border-[#1C1B19]/15 pt-5">
-              <div className="flex flex-wrap items-baseline justify-between gap-4">
-                <div>
-                  <p className="text-[10px] font-medium tracking-[0.14em] text-[#755934] uppercase">
-                    Featured Residence
-                  </p>
-                  <button
-                    type="button"
-                    onClick={() => onSelectFeaturedProperty(flagship)}
-                    className="mt-0.5 font-editorial text-xl text-[#1C1B19] underline decoration-[#947449]/60 underline-offset-4 transition-colors hover:text-[#947449] cursor-pointer"
-                  >
-                    {flagship.name}
-                  </button>
-                </div>
-
-                <dl className="flex flex-wrap items-center gap-x-6 gap-y-2 text-xs tabular-nums">
-                  <div>
-                    <dt className="text-[10px] tracking-[0.1em] text-[#5A5750] uppercase">
-                      Offering
-                    </dt>
-                    <dd className="mt-0.5 font-medium text-[#1C1B19]">
-                      {formatUsd(flagship.priceUsd)}
-                    </dd>
-                  </div>
-                  <div>
-                    <dt className="text-[10px] tracking-[0.1em] text-[#5A5750] uppercase">
-                      Interior
-                    </dt>
-                    <dd className="mt-0.5 font-medium text-[#1C1B19]">
-                      {formatArea(flagship.areaSqFt)}
-                    </dd>
-                  </div>
-                  <div>
-                    <dt className="text-[10px] tracking-[0.1em] text-[#5A5750] uppercase">
-                      Suite
-                    </dt>
-                    <dd className="mt-0.5 font-medium text-[#1C1B19]">
-                      {flagship.bedrooms} Bed / {flagship.bathrooms} Bath
-                    </dd>
-                  </div>
-                </dl>
+              <div className="inline-flex items-center gap-2 text-[11px] font-medium tracking-[0.16em] text-[#755934] uppercase">
+                <MapPin className="h-3.5 w-3.5 text-[#947449]" aria-hidden="true" />
+                <span>Aurelia Residences · Twin Towers</span>
               </div>
-            </div>
-          </motion.div>
 
-          {/* Bottom Interactive 3D Showcase Controls Bar (Solid Ivory Surface, Zero Backdrop Blur) */}
-          <div className="pointer-events-none mt-6 flex flex-wrap items-center justify-between gap-2.5 lg:mt-0 lg:justify-end">
+              <h1
+                id="hero-heading"
+                className="mt-4 font-editorial text-[clamp(2.65rem,4.8vw,4.5rem)] leading-[0.98] font-normal tracking-[-0.02em] text-[#1C1B19] text-balance"
+              >
+                Elevated twin-tower living shaped by{' '}
+                <em className="font-editorial italic text-[#755934]">light and horizon.</em>
+              </h1>
+
+              <p className="mt-4 max-w-md text-[15px] leading-[1.7] text-[#5A5750] sm:text-base">
+                Pre-construction residences across 14 architectural levels. Hover or select any
+                floor on the towers to inspect apartment availability, unit plans, and 360°
+                interiors.
+              </p>
+
+              {/* Primary Hero Actions */}
+              <div className="mt-7 flex flex-wrap items-center gap-3.5">
+                <button
+                  type="button"
+                  onClick={onBookViewing}
+                  className="inline-flex min-h-[46px] items-center gap-2.5 bg-[#1C1B19] px-6 py-3 text-[11px] font-medium tracking-[0.14em] text-[#F5F2EB] uppercase transition-colors hover:bg-[#947449] cursor-pointer whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#947449]"
+                >
+                  <Calendar className="h-4 w-4" aria-hidden="true" />
+                  Book a Viewing
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => onViewFloorPlan(activeFloor.level)}
+                  className="inline-flex min-h-[46px] items-center gap-2 border border-[#1C1B19]/35 bg-[#F5F2EB]/95 px-5 py-3 text-[11px] font-medium tracking-[0.14em] text-[#1C1B19] uppercase transition-colors hover:border-[#1C1B19] hover:bg-[#1C1B19] hover:text-[#F5F2EB] cursor-pointer whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#947449]"
+                >
+                  View {activeFloor.label} Plan
+                  <ArrowDownRight className="h-4 w-4" aria-hidden="true" />
+                </button>
+              </div>
+            </motion.div>
+
+            {/* Right Interactive Side Floor Picker Panel */}
+            <aside
+              aria-label="Tower floor selector"
+              className="pointer-events-auto w-full border border-[#1C1B19]/20 bg-[#F5F2EB]/95 p-4 lg:w-[252px]"
+            >
+              <div className="flex items-center justify-between border-b border-[#1C1B19]/15 pb-2.5">
+                <span className="inline-flex items-center gap-1.5 text-[10px] font-medium tracking-[0.14em] text-[#755934] uppercase">
+                  <Layers className="h-3.5 w-3.5" aria-hidden="true" />
+                  Select Floor
+                </span>
+                <span className="font-mono text-[10px] text-[#5A5750]">L3 – L14</span>
+              </div>
+
+              {/* Scrollable Desktop / Compact Grid Mobile Floor Picker */}
+              <div className="mt-2.5 grid max-h-[210px] grid-cols-4 gap-1 overflow-y-auto pr-0.5 sm:grid-cols-6 lg:max-h-[270px] lg:grid-cols-2">
+                {DESCENDING_FLOORS.map((floor) => {
+                  const isSelected = floor.level === selectedLevel;
+                  const isHovered = floor.level === hoveredLevel && !isSelected;
+                  const avail = floor.apartments.filter((a) => a.available).length;
+                  return (
+                    <button
+                      key={floor.level}
+                      type="button"
+                      onClick={() => handleFloorPick(floor.level)}
+                      onMouseEnter={() => setHoveredLevel(floor.level)}
+                      onMouseLeave={() => setHoveredLevel(null)}
+                      aria-pressed={isSelected}
+                      className={`flex items-center justify-between border px-2.5 py-2 text-left transition-colors cursor-pointer ${
+                        isSelected
+                          ? 'border-[#1C1B19] bg-[#1C1B19] text-[#F5F2EB]'
+                          : isHovered
+                            ? 'border-[#947449] bg-[#EBE6DC] text-[#1C1B19]'
+                            : 'border-[#1C1B19]/15 bg-[#F5F2EB] text-[#1C1B19] hover:border-[#947449]'
+                      }`}
+                    >
+                      <span className="font-mono text-[11px] font-medium">
+                        {floor.label}
+                      </span>
+                      <span
+                        className={`font-mono text-[10px] ${
+                          isSelected ? 'text-[#D8C5A6]' : 'text-[#755934]'
+                        }`}
+                      >
+                        {avail}u
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              {/* Active / Hovered Floor Summary + View Floor Plan CTA */}
+              <div className="mt-3 border-t border-[#1C1B19]/15 pt-3">
+                <div className="flex items-baseline justify-between gap-2">
+                  <span className="font-editorial text-xl text-[#1C1B19]">
+                    {displayFloor.label}
+                  </span>
+                  <span className="font-mono text-[10px] text-[#755934]">
+                    {availableCount}/{displayFloor.apartments.length} Available
+                  </span>
+                </div>
+                <p className="mt-0.5 text-xs text-[#5A5750]">{displayFloor.collection}</p>
+                <button
+                  type="button"
+                  onClick={() => onViewFloorPlan(activeFloor.level)}
+                  className="mt-3 flex min-h-[38px] w-full items-center justify-center gap-1.5 bg-[#947449] px-3 py-2 text-[11px] font-medium tracking-[0.12em] text-[#F5F2EB] uppercase transition-colors hover:bg-[#1C1B19] cursor-pointer"
+                >
+                  View Floor Plan
+                  <ArrowDownRight className="h-3.5 w-3.5" aria-hidden="true" />
+                </button>
+              </div>
+            </aside>
+          </div>
+
+          {/* Bottom 3D Scene Toolbar (Day/Sunset/Night + Orbit + Reset) */}
+          <div className="pointer-events-none mt-5 flex flex-wrap items-center justify-between gap-2.5 lg:mt-0">
             <div className="hidden border border-[#1C1B19]/15 bg-[#F5F2EB]/95 px-3 py-2 text-[11px] font-medium tracking-[0.06em] text-[#5A5750] sm:block">
-              Drag to orbit <span aria-hidden="true">·</span> Scroll to zoom
+              Drag to orbit <span aria-hidden="true">·</span> Click any tower floor to light up
             </div>
 
             <div className="pointer-events-auto flex flex-wrap items-center gap-2">
-              <button
-                type="button"
-                onClick={() => setExplodeAmount((v) => (v > 0.5 ? 0 : 1))}
-                aria-pressed={explodeAmount > 0.5}
-                className={`inline-flex min-h-[36px] items-center gap-1.5 border px-3.5 py-1.5 text-[11px] font-medium tracking-[0.1em] uppercase transition-colors cursor-pointer whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-[#947449] ${
-                  explodeAmount > 0.5
-                    ? 'border-[#1C1B19] bg-[#1C1B19] text-[#F5F2EB]'
-                    : 'border-[#1C1B19]/25 bg-[#F5F2EB]/95 text-[#1C1B19] hover:border-[#1C1B19] hover:bg-[#EBE6DC]'
-                }`}
+              <div
+                role="group"
+                aria-label="Lighting mood"
+                className="flex border border-[#1C1B19]/25 bg-[#F5F2EB]/95"
               >
-                <Layers className="h-3.5 w-3.5" aria-hidden="true" />
-                {explodeAmount > 0.5 ? 'Assemble Floors' : 'Explode View'}
-              </button>
-
-              <button
-                type="button"
-                onClick={() =>
-                  setLightingMood((m) => (m === 'twilight' ? 'golden' : 'twilight'))
-                }
-                aria-pressed={lightingMood === 'twilight'}
-                className={`inline-flex min-h-[36px] items-center gap-1.5 border px-3.5 py-1.5 text-[11px] font-medium tracking-[0.1em] uppercase transition-colors cursor-pointer whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-[#947449] ${
-                  lightingMood === 'twilight'
-                    ? 'border-[#947449] bg-[#947449] text-[#F5F2EB]'
-                    : 'border-[#1C1B19]/25 bg-[#F5F2EB]/95 text-[#1C1B19] hover:border-[#1C1B19] hover:bg-[#EBE6DC]'
-                }`}
-              >
-                {lightingMood === 'twilight' ? (
-                  <>
-                    <Sun className="h-3.5 w-3.5" aria-hidden="true" />
-                    Golden Hour
-                  </>
-                ) : (
-                  <>
-                    <Moon className="h-3.5 w-3.5" aria-hidden="true" />
-                    Twilight
-                  </>
-                )}
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setShowHotspots((v) => !v)}
-                aria-pressed={showHotspots}
-                aria-label="Toggle 3D architectural annotations"
-                className={`inline-flex min-h-[36px] items-center gap-1.5 border px-3 py-1.5 text-[11px] font-medium tracking-[0.1em] uppercase transition-colors cursor-pointer whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-[#947449] ${
-                  showHotspots
-                    ? 'border-[#1C1B19] bg-[#1C1B19] text-[#F5F2EB]'
-                    : 'border-[#1C1B19]/25 bg-[#F5F2EB]/95 text-[#1C1B19] hover:border-[#1C1B19] hover:bg-[#EBE6DC]'
-                }`}
-              >
-                <Crosshair className="h-3.5 w-3.5" aria-hidden="true" />
-                Hotspots
-              </button>
+                {LIGHTING_OPTIONS.map(({ id, label, Icon }) => {
+                  const active = lightingMood === id;
+                  return (
+                    <button
+                      key={id}
+                      type="button"
+                      onClick={() => setLightingMood(id)}
+                      aria-pressed={active}
+                      className={`inline-flex min-h-[36px] items-center gap-1.5 px-3 py-1.5 text-[11px] font-medium tracking-[0.08em] uppercase transition-colors cursor-pointer ${
+                        active
+                          ? 'bg-[#1C1B19] text-[#F5F2EB]'
+                          : 'text-[#1C1B19] hover:bg-[#EBE6DC]'
+                      }`}
+                    >
+                      <Icon className="h-3.5 w-3.5" aria-hidden="true" />
+                      {label}
+                    </button>
+                  );
+                })}
+              </div>
 
               <button
                 type="button"
                 onClick={() => setAutoRotate((v) => !v)}
                 aria-pressed={autoRotate}
-                aria-label={autoRotate ? 'Pause auto-orbit' : 'Resume auto-orbit'}
-                className={`inline-flex min-h-[36px] items-center gap-1.5 border px-3 py-1.5 text-[11px] font-medium tracking-[0.1em] uppercase transition-colors cursor-pointer whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-[#947449] ${
+                className={`inline-flex min-h-[36px] items-center gap-1.5 border px-3 py-1.5 text-[11px] font-medium tracking-[0.1em] uppercase transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
                   autoRotate
                     ? 'border-[#947449] bg-[#947449] text-[#F5F2EB]'
-                    : 'border-[#1C1B19]/25 bg-[#F5F2EB]/95 text-[#1C1B19] hover:border-[#1C1B19] hover:bg-[#EBE6DC]'
+                    : 'border-[#1C1B19]/25 bg-[#F5F2EB]/95 text-[#1C1B19] hover:bg-[#EBE6DC]'
                 }`}
               >
                 {autoRotate ? (
@@ -245,11 +273,9 @@ export default function Hero3D({
 
               <button
                 type="button"
-                onClick={() => {
-                  setHeroResetSeq((n) => n + 1);
-                }}
-                aria-label="Reset hero 3D camera angle"
-                className="inline-flex min-h-[36px] items-center gap-1.5 border border-[#1C1B19]/25 bg-[#F5F2EB]/95 px-3 py-1.5 text-[11px] font-medium tracking-[0.1em] text-[#1C1B19] uppercase transition-colors hover:border-[#1C1B19] hover:bg-[#1C1B19] hover:text-[#F5F2EB] cursor-pointer whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-[#947449]"
+                onClick={() => setResetSeq((n) => n + 1)}
+                aria-label="Reset 3D tower camera"
+                className="inline-flex min-h-[36px] items-center gap-1.5 border border-[#1C1B19]/25 bg-[#F5F2EB]/95 px-3 py-1.5 text-[11px] font-medium tracking-[0.1em] text-[#1C1B19] uppercase transition-colors hover:border-[#1C1B19] hover:bg-[#1C1B19] hover:text-[#F5F2EB] cursor-pointer whitespace-nowrap shrink-0"
               >
                 <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
                 Reset
