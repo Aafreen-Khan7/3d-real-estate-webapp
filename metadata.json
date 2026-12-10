@@ -1,0 +1,8 @@
+{
+  "name": "AURELIA ESTATES",
+  "description": "Luxury architectural real-estate discovery platform featuring interactive Three.js 3D villa visualizations, curated demonstration residences, filtering, and private enquiry flows.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
